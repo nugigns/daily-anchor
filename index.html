@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Anchor" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Daily Anchor</title>
+  <style>
+    :root{
+      --bg:#f3f4f6; --card:#ffffff; --text:#111827; --muted:#6b7280;
+      --line:#e5e7eb; --accent:#111827; --workout:#2563eb; --reading:#16a34a;
+      --danger:#dc2626;
+    }
+    @media (prefers-color-scheme: dark){
+      :root{--bg:#0f172a;--card:#111827;--text:#f9fafb;--muted:#9ca3af;--line:#253047;--accent:#f9fafb}
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif}
+    .wrap{width:min(760px,100%);margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+    .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .logo{width:46px;height:46px;border-radius:13px}
+    h1{font-size:27px;margin:0}
+    .subtitle{color:var(--muted);font-size:13px;margin-top:2px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.05)}
+    .date{font-size:15px;color:var(--muted);margin-bottom:12px}
+    .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    button{appearance:none;border:1px solid var(--line);border-radius:14px;padding:16px 12px;font-size:16px;font-weight:700;background:transparent;color:var(--text);cursor:pointer;transition:.15s}
+    button:active{transform:scale(.98)}
+    button.done.workout{background:var(--workout);border-color:var(--workout);color:white}
+    button.done.reading{background:var(--reading);border-color:var(--reading);color:white}
+    .hint{margin-top:10px;color:var(--muted);font-size:13px;line-height:1.5}
+    .weekend-note{margin-top:10px;padding:9px 11px;border-radius:11px;background:rgba(107,114,128,.10);font-size:12px;color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .stat{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+    .stat .num{font-size:25px;font-weight:800;margin-bottom:4px}
+    .stat .label{color:var(--muted);font-size:12px}
+    .calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .calendar-title{font-size:18px;font-weight:800}
+    .nav{display:flex;gap:8px}
+    .nav button{padding:8px 11px;font-size:14px;border-radius:10px}
+    .weekdays,.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .weekdays div{text-align:center;color:var(--muted);font-size:12px;padding-bottom:4px}
+    .day{min-height:72px;border:1px solid var(--line);border-radius:12px;padding:7px;position:relative}
+    .day.empty{border-color:transparent}
+    .day.today{outline:2px solid var(--accent)}
+    .day.weekend{opacity:.55;background:rgba(107,114,128,.05)}
+    .day-num{font-size:13px;font-weight:700}
+    .marks{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+    .mark{font-size:11px;font-weight:800;color:white;padding:3px 6px;border-radius:999px}
+    .mark.workout{background:var(--workout)}
+    .mark.reading{background:var(--reading)}
+    .legend{display:flex;gap:12px;color:var(--muted);font-size:12px;margin-top:12px;flex-wrap:wrap}
+    .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+    .footer-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+    .secondary{padding:10px 12px;font-size:13px}
+    .danger{color:var(--danger)}
+    .install{font-size:13px;color:var(--muted);line-height:1.6}
+    @media(max-width:520px){.stats{grid-template-columns:1fr}.day{min-height:62px;padding:5px}.mark{font-size:10px;padding:2px 5px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="top">
+      <img src="icon-192.png" class="logo" alt="">
+      <div>
+        <h1>Daily Anchor</h1>
+        <div class="subtitle">몸과 머리에 매일 한 번씩 접속하기</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div id="todayLabel" class="date"></div>
+      <div class="actions">
+        <button id="workoutBtn" class="workout">운동 완료</button>
+        <button id="readingBtn" class="reading">독서 완료</button>
+      </div>
+      <div class="hint">
+        운동 최소 기준: 헬스장 입장 + 러닝머신 10분<br>
+        독서 최소 기준: 책을 펴고 10분
+      </div>
+      <div class="weekend-note">토·일은 휴식일이며 연속 기록을 끊지 않음.</div>
+    </section>
+
+    <section class="card">
+      <div class="stats">
+        <div class="stat"><div id="weekWorkout" class="num">0/5</div><div class="label">이번 주 운동</div></div>
+        <div class="stat"><div id="weekReading" class="num">0/5</div><div class="label">이번 주 독서</div></div>
+        <div class="stat"><div id="combinedStreak" class="num">0일</div><div class="label">평일 연속 기록</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="calendar-head">
+        <div id="calendarTitle" class="calendar-title"></div>
+        <div class="nav">
+          <button id="prevBtn">‹</button><button id="todayBtn">오늘</button><button id="nextBtn">›</button>
+        </div>
+      </div>
+      <div class="weekdays"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+      <div id="calendar" class="calendar"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--workout)"></span>운동</span>
+        <span><span class="dot" style="background:var(--reading)"></span>독서</span>
+      </div>
+      <div class="footer-actions">
+        <button id="exportBtn" class="secondary">백업</button>
+        <button id="resetBtn" class="secondary danger">초기화</button>
+      </div>
+    </section>
+
+    <section class="card install">
+      Android Chrome/Samsung Internet에서 메뉴 → <strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 누르면 전용 아이콘과 전체화면으로 실행됨.
+    </section>
+  </main>
+
+<script>
+const STORAGE_KEY="daily_anchor_v1";
+const state=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+let viewDate=new Date();
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,"0");
+const keyOf=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const clone=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+function getDay(d){return state[keyOf(d)]||{workout:false,reading:false}}
+function toggle(field){const d=new Date(),k=keyOf(d),cur=getDay(d);state[k]={...cur,[field]:!cur[field]};save();render()}
+function startOfWeekMonday(date){const d=clone(date),day=d.getDay();d.setDate(d.getDate()+(day===0?-6:1-day));return d}
+function countWeek(field){const s=startOfWeekMonday(new Date());let c=0;for(let i=0;i<5;i++){const d=clone(s);d.setDate(s.getDate()+i);if(getDay(d)[field])c++}return c}
+function combinedStreak(){
+  let streak=0,d=clone(new Date());
+  if(!(getDay(d).workout&&getDay(d).reading))d.setDate(d.getDate()-1);
+  while(true){
+    if(d.getDay()===0||d.getDay()===6){d.setDate(d.getDate()-1);continue}
+    const x=getDay(d);
+    if(x.workout&&x.reading){streak++;d.setDate(d.getDate()-1)}else break
+  }
+  return streak
+}
+function renderToday(){
+  const now=new Date();
+  $("todayLabel").textContent=new Intl.DateTimeFormat("ko-KR",{year:"numeric",month:"long",day:"numeric",weekday:"long"}).format(now);
+  const data=getDay(now);
+  $("workoutBtn").classList.toggle("done",data.workout);
+  $("readingBtn").classList.toggle("done",data.reading);
+  $("workoutBtn").textContent=data.workout?"운동 완료 ✓":"운동 완료";
+  $("readingBtn").textContent=data.reading?"독서 완료 ✓":"독서 완료";
+}
+function renderStats(){
+  $("weekWorkout").textContent=`${countWeek("workout")}/5`;
+  $("weekReading").textContent=`${countWeek("reading")}/5`;
+  $("combinedStreak").textContent=`${combinedStreak()}일`;
+}
+function renderCalendar(){
+  const y=viewDate.getFullYear(),m=viewDate.getMonth(),first=new Date(y,m,1),last=new Date(y,m+1,0);
+  $("calendarTitle").textContent=`${y}년 ${m+1}월`;
+  const cal=$("calendar");cal.innerHTML="";
+  for(let i=0;i<first.getDay();i++){const e=document.createElement("div");e.className="day empty";cal.appendChild(e)}
+  for(let n=1;n<=last.getDate();n++){
+    const d=new Date(y,m,n),data=getDay(d),cell=document.createElement("div");
+    cell.className="day";
+    if(d.getDay()===0||d.getDay()===6)cell.classList.add("weekend");
+    if(keyOf(d)===keyOf(new Date()))cell.classList.add("today");
+    cell.innerHTML=`<div class="day-num">${n}</div><div class="marks"></div>`;
+    const marks=cell.querySelector(".marks");
+    if(data.workout)marks.insertAdjacentHTML("beforeend",'<span class="mark workout">운동</span>');
+    if(data.reading)marks.insertAdjacentHTML("beforeend",'<span class="mark reading">독서</span>');
+    cell.addEventListener("click",()=>{
+      const k=keyOf(d),cur=getDay(d),choice=prompt(`${k}\n1: 운동 토글\n2: 독서 토글\n3: 둘 다 토글`,"1");
+      if(choice==="1")state[k]={...cur,workout:!cur.workout};
+      if(choice==="2")state[k]={...cur,reading:!cur.reading};
+      if(choice==="3")state[k]={...cur,workout:!cur.workout,reading:!cur.reading};
+      if(["1","2","3"].includes(choice)){save();render()}
+    });
+    cal.appendChild(cell)
+  }
+}
+function exportData(){
+  const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=`daily-anchor-${keyOf(new Date())}.json`;a.click();URL.revokeObjectURL(a.href)
+}
+function render(){renderToday();renderStats();renderCalendar()}
+$("workoutBtn").onclick=()=>toggle("workout");
+$("readingBtn").onclick=()=>toggle("reading");
+$("prevBtn").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);renderCalendar()};
+$("nextBtn").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);renderCalendar()};
+$("todayBtn").onclick=()=>{viewDate=new Date();renderCalendar()};
+$("exportBtn").onclick=exportData;
+$("resetBtn").onclick=()=>{if(confirm("모든 기록을 삭제할까요?")){Object.keys(state).forEach(k=>delete state[k]);save();render()}};
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+render();
+</script>
+</body>
+</html>
